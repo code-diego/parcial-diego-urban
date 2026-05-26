@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UrbanReport — Incidencias en vía pública</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- NAVEGACIÓN -->
+<nav>
+  <span class="logo">🏙️ UrbanReport</span>
+  <a onclick="mostrarVista('inicio')"      class="activo" id="nav-inicio">Inicio</a>
+  <a onclick="mostrarVista('reportar')"    id="nav-reportar">Reportar</a>
+  <a onclick="mostrarVista('seguimiento')" id="nav-seguimiento">Seguimiento</a>
+  <a onclick="mostrarVista('admin')"       id="nav-admin">Panel Admin</a>
+</nav>
+
+<!-- ===========================
+     VISTA 1 — LISTADO (CU-02)
+     =========================== -->
+<div id="vista-inicio" class="vista activa">
+  <div class="contenedor">
+    <h1>Incidencias reportadas</h1>
+    <p class="subtitulo" id="total-texto">Cargando...</p>
+
+    <div class="filtros">
+      <select id="f-categoria" onchange="cargarIncidencias()">
+        <option value="">Todas las categorías</option>
+        <option value="BACHE">🕳️ Bache</option>
+        <option value="ALUMBRADO">💡 Alumbrado</option>
+        <option value="BASURA">🗑️ Basura</option>
+        <option value="SEGURIDAD">🚔 Seguridad</option>
+        <option value="EMERGENCIA">🚨 Emergencia</option>
+      </select>
+      <select id="f-estado" onchange="cargarIncidencias()">
+        <option value="">Todos los estados</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="EN_PROCESO">En proceso</option>
+        <option value="RESUELTO">Resuelto</option>
+        <option value="RECHAZADO">Rechazado</option>
+      </select>
+      <button class="btn btn-azul" onclick="mostrarVista('reportar')">+ Nuevo reporte</button>
+    </div>
+
+    <div id="lista-incidencias" class="grid">
+      <p style="color:#999">Cargando incidencias...</p>
+    </div>
+
+    <div class="paginacion" id="paginacion"></div>
+  </div>
+</div>
+
+<!-- ===========================
+     VISTA 2 — REPORTAR (CU-01)
+     =========================== -->
+<div id="vista-reportar" class="vista">
+  <div class="contenedor" style="max-width:580px">
+    <h1>Reportar incidencia</h1>
+    <p class="subtitulo">Completa los datos para registrar un problema en la vía pública</p>
+
+    <div id="msg-reporte"></div>
+
+    <!-- Formulario de reporte -->
+    <div class="card" id="form-reporte-contenedor">
+      <div class="campo">
+        <label>Tu nombre completo *</label>
+        <input type="text" id="r-nombre" placeholder="Ej: María García" />
+      </div>
+
+      <div class="campo">
+        <label>Tipo de incidencia *</label>
+        <div class="categorias" id="categorias-opciones">
+          <label class="cat-opcion" onclick="seleccionarCategoria('BACHE', this)">
+            <input type="radio" name="categoria" value="BACHE" /> 🕳️ Bache
+          </label>
+          <label class="cat-opcion" onclick="seleccionarCategoria('ALUMBRADO', this)">
+            <input type="radio" name="categoria" value="ALUMBRADO" /> 💡 Alumbrado
+          </label>
+          <label class="cat-opcion" onclick="seleccionarCategoria('BASURA', this)">
+            <input type="radio" name="categoria" value="BASURA" /> 🗑️ Basura
+          </label>
+          <label class="cat-opcion" onclick="seleccionarCategoria('SEGURIDAD', this)">
+            <input type="radio" name="categoria" value="SEGURIDAD" /> 🚔 Seguridad
+          </label>
+          <label class="cat-opcion" onclick="seleccionarCategoria('EMERGENCIA', this)">
+            <input type="radio" name="categoria" value="EMERGENCIA" /> 🚨 Emergencia
+          </label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label>Descripción del problema *</label>
+        <textarea id="r-descripcion" rows="3" placeholder="Describe qué está pasando..."></textarea>
+      </div>
+
+      <div class="campo">
+        <label>Dirección *</label>
+        <input type="text" id="r-direccion" placeholder="Ej: Av. Principal #45, Col. Centro" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+        <div class="campo">
+          <label>Latitud (opcional)</label>
+          <input type="number" id="r-latitud" step="any" placeholder="19.4326" />
+        </div>
+        <div class="campo">
+          <label>Longitud (opcional)</label>
+          <input type="number" id="r-longitud" step="any" placeholder="-99.1332" />
+        </div>
+      </div>
+
+      <div class="campo">
+        <label>Adjuntar archivos (imagen, video o audio — máx. 3)</label>
+        <input type="file" id="r-archivos" multiple accept="image/*,video/*,audio/*"
+               onchange="mostrarArchivosSeleccionados()" />
+        <div id="archivos-seleccionados" style="margin-top:6px; font-size:13px; color:#555"></div>
+      </div>
+
+      <button class="btn btn-azul" onclick="enviarReporte()" id="btn-enviar" style="width:100%">
+        Enviar reporte
+      </button>
+    </div>
+
+    <!-- Éxito al reportar -->
+    <div class="card" id="reporte-exitoso" style="display:none; text-align:center; padding:30px">
+      <div style="font-size:48px; margin-bottom:10px">✅</div>
+      <h2 style="margin-bottom:8px">¡Reporte enviado!</h2>
+      <p style="color:#555; margin-bottom:10px">Tu código de seguimiento es:</p>
+      <div class="codigo-grande" id="codigo-generado"></div>
+      <p style="font-size:13px; color:#777; margin-top:10px; margin-bottom:20px">
+        Guárdalo para consultar el estado de tu reporte
+      </p>
+      <button class="btn btn-gris" onclick="nuevoReporte()">Enviar otro reporte</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================
+     VISTA 3 — SEGUIMIENTO (CU-02)
+     ==================================== -->
+<div id="vista-seguimiento" class="vista">
+  <div class="contenedor" style="max-width:560px">
+    <h1>Seguimiento de reporte</h1>
+    <p class="subtitulo">Ingresa tu código de 8 caracteres para ver el estado</p>
+
+    <div class="card">
+      <div style="display:flex; gap:10px">
+        <input type="text" id="codigo-buscar" maxlength="8" placeholder="ABC12345"
+               style="flex:1; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:16px; font-family:monospace; letter-spacing:3px; text-transform:uppercase"
+               oninput="this.value = this.value.toUpperCase()" />
+        <button class="btn btn-azul" onclick="buscarPorCodigo()">Buscar</button>
+      </div>
+    </div>
+
+    <div id="msg-seguimiento"></div>
+    <div id="resultado-seguimiento"></div>
+  </div>
+</div>
+
+<!-- ====================================
+     VISTA 4 — ADMIN / OPERADOR (CU-03)
+     ==================================== -->
+<div id="vista-admin" class="vista">
+  <div class="contenedor">
+    <h1>Panel del operador</h1>
+    <p class="subtitulo">Gestiona y actualiza el estado de las incidencias</p>
+
+    <div id="msg-admin"></div>
+
+    <div class="filtros">
+      <button class="btn btn-azul"  onclick="filtrarAdmin('')">Todas</button>
+      <button class="btn btn-gris"  onclick="filtrarAdmin('PENDIENTE')">Pendientes</button>
+      <button class="btn btn-gris"  onclick="filtrarAdmin('EN_PROCESO')">En proceso</button>
+      <button class="btn btn-gris"  onclick="filtrarAdmin('RESUELTO')">Resueltas</button>
+    </div>
+
+    <div id="lista-admin">
+      <p style="color:#999">Cargando...</p>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================
+     MODAL — Detalle + cambio de estado
+     ==================================== -->
+<div class="overlay" id="overlay-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-titulo">Detalle de incidencia</h2>
+      <button class="cerrar-modal" onclick="cerrarModal()">✕</button>
+    </div>
+    <div id="modal-contenido"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
